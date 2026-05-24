@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>삿포로 겨울 여행</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',-apple-system,sans-serif;background:#f7f6f3;color:#1a1a1a;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* HEADER */
+header{background:#fff;padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;flex-shrink:0;}
+.h-left{display:flex;align-items:center;gap:9px;}
+.dot{width:7px;height:7px;border-radius:50%;background:#d95f3b;}
+header h1{font-size:13.5px;font-weight:600;letter-spacing:-.02em;}
+.badges{display:flex;gap:5px;}
+.badge{font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;}
+.bg{background:#f2f2ef;color:#888;}
+.bw{background:#fff4e6;color:#c96b00;}
+
+/* LAYOUT */
+.main{display:flex;flex:1;overflow:hidden;}
+#map{flex:1;z-index:1;}
+
+/* SIDEBAR SHELL */
+.sidebar{width:308px;background:#fff;border-left:1px solid #eee;display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;position:relative;}
+
+/* LIST VIEW */
+.list-view{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .3s cubic-bezier(.4,0,.2,1);}
+.sb-head{padding:13px 17px 10px;border-bottom:1px solid #f2f2f0;flex-shrink:0;}
+.sb-head h2{font-size:12.5px;font-weight:600;letter-spacing:-.01em;margin-bottom:1px;}
+.sb-head p{font-size:10.5px;color:#aaa;}
+.scroll{overflow-y:auto;flex:1;}
+.scroll::-webkit-scrollbar{width:3px;}
+.scroll::-webkit-scrollbar-thumb{background:#e2e2de;border-radius:3px;}
+
+/* DATE DIVIDER */
+.datediv{padding:6px 17px 4px;font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#bbb;background:#fafaf8;border-bottom:1px solid #f2f2f0;position:sticky;top:0;z-index:2;}
+
+/* CARDS */
+.card{padding:11px 17px;border-bottom:1px solid #f5f5f2;cursor:pointer;transition:background .13s;position:relative;}
+.card:hover{background:#fafaf8;}
+.card.active{background:#fafaf8;}
+.card.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#d95f3b;border-radius:0 2px 2px 0;}
+.card.star{background:linear-gradient(135deg,#fff9f0,#fff);border-left:3px solid #f0a500;}
+.card.star::before{display:none;}
+.ct{display:flex;align-items:center;gap:9px;margin-bottom:4px;}
+.ic{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.lbl{font-size:9px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;margin-bottom:1px;}
+.ttl{font-size:12.5px;font-weight:600;letter-spacing:-.01em;}
+.desc{font-size:11px;color:#777;line-height:1.6;padding-left:39px;margin-top:1px;}
+.tags{display:flex;gap:3px;flex-wrap:wrap;padding-left:39px;margin-top:5px;}
+.tag{font-size:9.5px;font-weight:500;padding:2px 7px;border-radius:20px;}
+.tg{background:#f0f0ec;color:#555;} .tm{background:#fce4ec;color:#b0003a;} .tf{background:#fff8e1;color:#e65100;} .to{background:#e3f2fd;color:#0d47a1;} .tr{background:#fff3e0;color:#e65100;} .ts{background:#e8f5e9;color:#1b5e20;} .tx{background:#fce4ec;color:#880e4f;}
+.ryokan-note{margin:5px 17px 0 39px;padding:6px 9px;background:#fffbf0;border:1px solid #f5e0a0;border-radius:7px;font-size:10.5px;color:#92600a;line-height:1.5;}
+.ryokan-note strong{display:block;font-size:11px;margin-bottom:1px;}
+
+/* LEGEND */
+.legend{padding:9px 17px;border-top:1px solid #f2f2f0;display:flex;gap:12px;flex-shrink:0;}
+.li{display:flex;align-items:center;gap:5px;font-size:10px;color:#aaa;font-weight:500;}
+.ll{width:18px;height:2px;border-radius:2px;}
+
+/* ============ DETAIL VIEW ============ */
+.detail-view{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  background:#fff;z-index:10;
+}
+.sidebar.open .list-view{transform:translateX(-100%);}
+.sidebar.open .detail-view{transform:translateX(0);}
+
+/* Detail Header */
+.dv-head{
+  padding:0 16px;height:52px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid #eee;flex-shrink:0;
+}
+.back-btn{
+  width:28px;height:28px;border-radius:8px;border:1px solid #eee;
+  background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:#555;flex-shrink:0;transition:background .13s;
+}
+.back-btn:hover{background:#f5f5f2;}
+.dv-head-text{flex:1;min-width:0;}
+.dv-day{font-size:9.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#aaa;margin-bottom:1px;}
+.dv-title{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* Detail Scroll */
+.dv-scroll{overflow-y:auto;flex:1;padding-bottom:16px;}
+.dv-scroll::-webkit-scrollbar{width:3px;}
+.dv-scroll::-webkit-scrollbar-thumb{background:#e2e2de;border-radius:3px;}
+
+/* Section Headers */
+.sec-head{
+  padding:12px 16px 7px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid #f5f5f2;
+}
+.sec-label{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#aaa;}
+.sec-btn{font-size:10px;font-weight:500;color:#4a8fd4;cursor:pointer;padding:2px 6px;border-radius:5px;border:none;background:none;}
+.sec-btn:hover{background:#f0f5ff;}
+
+/* Timeline */
+.timeline{padding:6px 0;}
+.tl-slot{display:flex;gap:0;padding:0 16px;position:relative;}
+.tl-slot:not(:last-child) .tl-line{display:block;}
+.tl-left{display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0;}
+.tl-time-badge{
+  font-size:9px;font-weight:600;color:#888;background:#f5f5f2;
+  padding:2px 4px;border-radius:4px;white-space:nowrap;
+  border:none;outline:none;width:34px;text-align:center;cursor:text;
+  font-family:'Inter',sans-serif;
+}
+.tl-time-badge:focus{background:#eef4ff;color:#2563eb;}
+.tl-line{width:1px;flex:1;background:#eee;margin:3px 0;min-height:12px;}
+.tl-right{flex:1;padding:0 0 14px 10px;}
+.tl-activity{
+  font-size:12px;font-weight:500;border:none;outline:none;width:100%;
+  background:transparent;font-family:'Inter',sans-serif;color:#1a1a1a;
+  padding:2px 0;line-height:1.4;
+}
+.tl-activity::placeholder{color:#ccc;}
+.tl-note{
+  width:100%;font-size:11px;color:#888;border:none;outline:none;resize:none;
+  background:transparent;font-family:'Inter',sans-serif;line-height:1.5;
+  min-height:16px;margin-top:2px;overflow:hidden;
+}
+.tl-note::placeholder{color:#ddd;}
+.tl-note:focus,.tl-activity:focus{color:#1a1a1a;}
+.tl-del{
+  font-size:13px;color:#ddd;cursor:pointer;padding:2px;margin-top:1px;
+  border:none;background:none;flex-shrink:0;line-height:1;
+  opacity:0;transition:opacity .15s;
+}
+.tl-slot:hover .tl-del{opacity:1;}
+.tl-del:hover{color:#e57373;}
+
+/* Restaurants */
+.resto-list{padding:4px 0 0;}
+.resto-card{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 16px;border-bottom:1px solid #f9f9f7;
+  transition:background .12s;
+}
+.resto-card:hover{background:#fafaf8;}
+.resto-emoji{font-size:18px;flex-shrink:0;margin-top:1px;}
+.resto-info{flex:1;min-width:0;}
+.resto-name{font-size:12px;font-weight:600;letter-spacing:-.01em;margin-bottom:1px;}
+.resto-type{font-size:10px;font-weight:500;color:#aaa;margin-bottom:2px;}
+.resto-note{font-size:11px;color:#888;line-height:1.5;}
+.resto-save{
+  font-size:16px;cursor:pointer;border:none;background:none;
+  padding:2px;color:#ddd;transition:all .15s;flex-shrink:0;
+}
+.resto-save.saved{color:#e8604c;}
+.resto-save:hover{transform:scale(1.2);}
+
+/* Transport Notes */
+.transport-area{padding:8px 16px 12px;}
+.transport-ta{
+  width:100%;min-height:80px;padding:9px 11px;
+  border:1px solid #eee;border-radius:8px;
+  font-size:11.5px;font-family:'Inter',sans-serif;
+  color:#444;line-height:1.65;resize:none;outline:none;
+  background:#fafaf8;transition:border .15s;
+}
+.transport-ta:focus{border-color:#aaa;background:#fff;}
+.transport-ta::placeholder{color:#ccc;}
+
+/* Popup */
+.leaflet-popup-content-wrapper{background:#fff;border:none;border-radius:12px;box-shadow:0 6px 28px rgba(0,0,0,.11);padding:0;overflow:hidden;}
+.leaflet-popup-tip-container{display:none;}
+.leaflet-popup-content{margin:0;min-width:215px;}
+.pi{padding:13px 15px;}
+.pd{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px;}
+.pt{font-size:14px;font-weight:700;margin-bottom:5px;letter-spacing:-.02em;}
+.pb{font-size:11.5px;color:#666;line-height:1.75;}
+.leaflet-popup-close-button{color:#bbb!important;font-size:18px!important;top:8px!important;right:10px!important;}
+.mp{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.18);border:2.5px solid #fff;font-family:'Inter',sans-serif;}
+
+/* ── Share ── */
+.share-btn{font-size:11px;font-weight:600;padding:5px 11px;border-radius:7px;border:1px solid #e8e8e4;background:#fff;cursor:pointer;color:#555;transition:background .13s;white-space:nowrap;margin-left:6px;display:flex;align-items:center;gap:5px;}
+.share-btn:hover{background:#f5f5f2;}
+.share-menu{position:fixed;top:58px;right:16px;background:#fff;border:1px solid #eee;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.13);padding:6px;min-width:216px;z-index:9999;transform:translateY(-6px);opacity:0;pointer-events:none;transition:transform .18s cubic-bezier(.4,0,.2,1),opacity .18s;}
+.share-menu.show{transform:translateY(0);opacity:1;pointer-events:all;}
+.share-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;transition:background .12s;border:none;background:none;width:100%;text-align:left;}
+.share-item:hover{background:#fafaf8;}
+.si-icon{font-size:17px;width:26px;text-align:center;flex-shrink:0;}
+.si-t{font-size:12px;font-weight:600;color:#222;}
+.si-s{font-size:10.5px;color:#aaa;margin-top:1px;}
+.share-divider{height:1px;background:#f2f2f0;margin:4px 0;}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(8px);background:#222;color:#fff;padding:9px 20px;border-radius:20px;font-size:12px;font-weight:500;z-index:99999;opacity:0;pointer-events:none;transition:all .25s;white-space:nowrap;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-left"><div class="dot"></div><h1>삿포로 · 홋카이도 겨울 여행</h1></div>
+  <div class="badges">
+    <span class="badge bg">12/28 출발 · 9일간</span>
+    <span class="badge bw">🎊 타키노야 새해맞이</span>
+  </div>
+  <button class="share-btn" id="share-btn" onclick="toggleShareMenu(event)">
+    <span>↑</span> 공유하기
+  </button>
+</header>
+
+<!-- Share dropdown -->
+<div class="share-menu show" id="share-menu">
+  <button class="share-item" onclick="copyItinerary()">
+    <div class="si-icon">📋</div>
+    <div>
+      <div class="si-t">텍스트로 복사</div>
+      <div class="si-s">카카오톡·이메일에 붙여넣기</div>
+    </div>
+  </button>
+  <div class="share-divider"></div>
+  <button class="share-item" onclick="downloadHTML()">
+    <div class="si-icon">💾</div>
+    <div>
+      <div class="si-t">HTML 파일 저장</div>
+      <div class="si-s">파트너에게 파일로 전송하기</div>
+    </div>
+  </button>
+</div>
+
+<div class="main">
+  <div id="map" class="leaflet-container leaflet-touch leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" tabindex="0" style="position: relative;"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(0px, 0px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(0px, 0px, 0px) scale(1);"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/27/11.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 579px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/28/11.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 579px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/27/12.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 835px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/28/12.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 835px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/27/10.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 323px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/28/10.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 323px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/26/11.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 579px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/29/11.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 579px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/26/12.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 835px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/29/12.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 835px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/27/13.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 1091px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/28/13.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 1091px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/26/10.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 323px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/29/10.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 323px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/26/13.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 1091px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/29/13.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 1091px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/27/9.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 67px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/28/9.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 67px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/27/14.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 1347px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/28/14.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 1347px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/26/9.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 67px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/29/9.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 67px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/26/14.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 1347px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/29/14.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 1347px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/27/8.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, -189px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/28/8.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, -189px, 0px); opacity: 1;"><img alt="" src="https://a.basemaps.cartocdn.com/rastertiles/voyager/5/27/15.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(107px, 1603px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/28/15.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(363px, 1603px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/26/8.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, -189px, 0px); opacity: 1;"><img alt="" src="https://b.basemaps.cartocdn.com/rastertiles/voyager/5/29/8.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, -189px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/26/15.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(-149px, 1603px, 0px); opacity: 1;"><img alt="" src="https://c.basemaps.cartocdn.com/rastertiles/voyager/5/29/15.png" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(619px, 1603px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"><svg pointer-events="none" class="leaflet-zoom-animated" width="926" height="2039" viewBox="-77 -170 926 2039" style="transform: translate3d(-77px, -170px, 0px);"><g><path class="leaflet-interactive" stroke="#d95f3b" stroke-opacity="0.8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5" fill="none" d="M168 938L229 890L270 862L321 832L351 817L402 796L443 783L474 776L504 772"></path><path class="leaflet-interactive" stroke="#aac8e8" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" fill="none" d="M508 771L499 767"></path><path class="leaflet-interactive" stroke="#aac8e8" stroke-opacity="0.75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" fill="none" d="M499 767L508 771"></path><path class="leaflet-interactive" stroke="#4a8fd4" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M508 771L502 790"></path><path class="leaflet-interactive" stroke="#4a8fd4" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M502 790L493 811"></path><path class="leaflet-interactive" stroke="#4a8fd4" stroke-opacity="0.85" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M493 811L486 986"></path></g></svg></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(168px, 938px, 0px); z-index: 938;"><div class="mp" style="background:#d95f3b;">✈</div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(508px, 771px, 0px); z-index: 771;"><div class="mp" style="background:#3a9e5f;">1</div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(499px, 767px, 0px); z-index: 767;"><div class="mp" style="background:#0277bd;">2</div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(502px, 790px, 0px); z-index: 790;"><div class="mp" style="background:#d97706;">♨</div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(493px, 811px, 0px); z-index: 811;"><div class="mp" style="background:#6a1b9a;">4</div></div><div class="leaflet-marker-icon leaflet-zoom-animated leaflet-interactive" tabindex="0" role="button" style="margin-left: -17px; margin-top: -17px; width: 34px; height: 34px; transform: translate3d(486px, 986px, 0px); z-index: 986;"><div class="mp" style="background:#3a9e5f;">5</div></div></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in" href="#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="false"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"></div><div class="leaflet-bottom leaflet-right"></div></div></div>
+
+  <div class="sidebar" id="sidebar">
+
+    <!-- LIST VIEW -->
+    <div class="list-view">
+      <div class="sb-head">
+        <h2>삿포로 → 노보리베쓰 → 하코다테 → 나리타</h2>
+        <p>카드를 클릭하면 타임라인 &amp; 맛집 메모를 편집할 수 있어요</p>
+      </div>
+      <div class="scroll" id="card-list"><div class="datediv">12월 28일 (일) — 출발</div><div class="card" onclick="openDetail(0,event)">
+      <div class="ct">
+        <div class="ic" style="background:#fde8e3;">✈️</div>
+        <div>
+          <div class="lbl" style="color:#d95f3b;">Day 0 · 출발</div>
+          <div class="ttl">인천 → 삿포로 도착</div>
+        </div>
+      </div>
+      <div class="desc">인천(ICN) → 신치토세(CTS) 직항 약 3시간. 쾌속열차로 삿포로 도심 37분. 스스키노 라멘 요코초로 첫 저녁.</div>
+      <div class="tags"><span class="tag tg">직항 3h</span><span class="tag tf">🍜 라멘 요코초</span></div>
+      
+    </div><div class="datediv">12월 29일 (월)</div><div class="card" onclick="openDetail(1,event)">
+      <div class="ct">
+        <div class="ic" style="background:#eaf5eb;">🏙️</div>
+        <div>
+          <div class="lbl" style="color:#2e7d32;">Day 1 · 삿포로</div>
+          <div class="ttl">시장 + 설경 + 야간 일루미네이션</div>
+        </div>
+      </div>
+      <div class="desc">니조 시장 아침 → 홋카이도 구 본청사 설경 → 오도리 공원 화이트 일루미네이션.</div>
+      <div class="tags"><span class="tag tm">🦀 니조 시장</span><span class="tag tf">✨ 화이트 일루미네이션</span><span class="tag ts">도시 관광</span></div>
+      
+    </div><div class="datediv">12월 30일 (화)</div><div class="card" onclick="openDetail(2,event)">
+      <div class="ct">
+        <div class="ic" style="background:#e3f2fd;">⛵</div>
+        <div>
+          <div class="lbl" style="color:#0277bd;">Day 2 · 오타루</div>
+          <div class="ttl">운하 마을 + 삼각 시장 + 야간 크루즈</div>
+        </div>
+      </div>
+      <div class="desc">JR 쾌속 30분으로 당일치기. 삼각 시장 → 오르골당 → 운하 산책 → 야간 크루즈.</div>
+      <div class="tags"><span class="tag tm">🐟 삼각 시장</span><span class="tag tf">🚢 야간 크루즈</span><span class="tag ts">운하 설경</span></div>
+      
+    </div><div class="datediv">12월 31일 (수) — 오미소카</div><div class="card star" onclick="openDetail(3,event)">
+      <div class="ct">
+        <div class="ic" style="background:#fff3cd;">🎊</div>
+        <div>
+          <div class="lbl" style="color:#d97706;">Day 3 · 이동 + 새해맞이</div>
+          <div class="ttl">노보리베쓰 — 타키노야 체크인</div>
+        </div>
+      </div>
+      <div class="desc">JR 특급으로 1시간 20분. 지고쿠다니 → 타키노야 체크인 → 오미소카 가이세키 → 노천탕 새해.</div>
+      <div class="tags"><span class="tag tx">🎆 새해 카운트다운</span><span class="tag to">노천탕</span><span class="tag tr">가이세키</span></div>
+      <div class="ryokan-note"><strong>♨️ 타키노야 (滝乃家)</strong>※ 연말 성수기 — 가능한 한 빨리 예약 필수</div>
+    </div><div class="datediv">1월 1일 (목) — 새해 첫날</div><div class="card star" onclick="openDetail(4,event)">
+      <div class="ct">
+        <div class="ic" style="background:#fff3cd;">♨️</div>
+        <div>
+          <div class="lbl" style="color:#d97706;">Day 4 · 타키노야</div>
+          <div class="ttl">완전 휴식 — 9종 온천 + 하츠모데</div>
+        </div>
+      </div>
+      <div class="desc">신년 조식 → 하츠모데 → 9종 온천 탐방 → 신년 가이세키 디너.</div>
+      <div class="tags"><span class="tag tx">🎍 하츠모데</span><span class="tag to">9종 온천</span><span class="tag tr">신년 가이세키</span></div>
+      
+    </div><div class="datediv">1월 2일 (금)</div><div class="card" onclick="openDetail(5,event)">
+      <div class="ct">
+        <div class="ic" style="background:#e8f4f8;">🏯</div>
+        <div>
+          <div class="lbl" style="color:#0277bd;">Day 5 · 하코다테</div>
+          <div class="ttl">항구 설경 + 야경 + 짐 나리타 발송</div>
+        </div>
+      </div>
+      <div class="desc">노보리베쓰 → 하코다테 JR 2.5h. 짐 타쿠하이빈 발송 → 모토마치 → 가네모리 → 하코다테산 야경.</div>
+      <div class="tags"><span class="tag tg">🧳 짐 나리타 발송</span><span class="tag ts">모토마치 설경</span><span class="tag tf">🌃 하코다테 야경</span></div>
+      
+    </div><div class="datediv">1월 3일 (토)</div><div class="card" onclick="openDetail(6,event)">
+      <div class="ct">
+        <div class="ic" style="background:#f3e5f5;">🐟</div>
+        <div>
+          <div class="lbl" style="color:#6a1b9a;">Day 6 · 하코다테 → 나리타</div>
+          <div class="ttl">아침 시장 → 신칸센 → 나리타 도착</div>
+        </div>
+      </div>
+      <div class="desc">하코다테 아침 시장 새벽 식사 → 홋카이도 신칸센으로 도쿄 약 4시간 → 나리타 이동.</div>
+      <div class="tags"><span class="tag tm">🌅 하코다테 아침 시장</span><span class="tag tg">신칸센 4h</span></div>
+      
+    </div><div class="datediv">1월 4일 (일)</div><div class="card" onclick="openDetail(7,event)">
+      <div class="ct">
+        <div class="ic" style="background:#eaf5eb;">⛩️</div>
+        <div>
+          <div class="lbl" style="color:#2e7d32;">Day 7 · 나리타</div>
+          <div class="ttl">나리타산 절 + 산도 거리 + 장어 디너</div>
+        </div>
+      </div>
+      <div class="desc">1000년 역사 나리타산 신쇼지 → 산도 거리 장어 요리 → 마지막 밤.</div>
+      <div class="tags"><span class="tag ts">나리타산 절</span><span class="tag tf">🐍 장어 요리 명물</span><span class="tag tg">공항 도보권</span></div>
+      
+    </div><div class="datediv">1월 5일 (월) — 귀국</div><div class="card" onclick="openDetail(8,event)">
+      <div class="ct">
+        <div class="ic" style="background:#fde8e3;">🛫</div>
+        <div>
+          <div class="lbl" style="color:#d95f3b;">Day 8 · 귀국</div>
+          <div class="ttl">나리타 → 토론토 직항</div>
+        </div>
+      </div>
+      <div class="desc">나리타(NRT) → 토론토(YYZ) 에어캐나다 직항 약 13시간. 한국 경유 없이 직접.</div>
+      <div class="tags"><span class="tag tm">에어캐나다 NRT→YYZ</span><span class="tag tg">1/6 마감 전 ✅</span></div>
+      
+    </div></div>
+      <div class="legend">
+        <div class="li"><div class="ll" style="background:transparent;border-top:2px dashed #d95f3b;height:0;"></div>항공편</div>
+        <div class="li"><div class="ll" style="background:#4a8fd4;"></div>JR·신칸센</div>
+        <div class="li"><div class="ll" style="background:#aac8e8;border-top:1px dashed #aac8e8;height:0;"></div>당일치기</div>
+      </div>
+    </div>
+
+    <!-- DETAIL VIEW -->
+    <div class="detail-view" id="detail-view">
+      <div class="dv-head">
+        <button class="back-btn" onclick="closeDetail()">←</button>
+        <div class="dv-head-text">
+          <div class="dv-day" id="dv-day-label"></div>
+          <div class="dv-title" id="dv-title"></div>
+        </div>
+      </div>
+      <div class="dv-scroll">
+        <!-- Timeline -->
+        <div class="sec-head">
+          <span class="sec-label">📅 타임라인</span>
+          <button class="sec-btn" onclick="addSlot()">+ 추가</button>
+        </div>
+        <div class="timeline" id="dv-timeline"></div>
+
+        <!-- Restaurants -->
+        <div class="sec-head" style="margin-top:6px;">
+          <span class="sec-label">🍽️ 맛집 메모</span>
+        </div>
+        <div class="resto-list" id="dv-restos"></div>
+
+        <!-- Transport -->
+        <div class="sec-head" style="margin-top:6px;">
+          <span class="sec-label">🚆 교통 메모</span>
+        </div>
+        <div class="transport-area">
+          <textarea class="transport-ta" id="dv-transport" placeholder="버스·신칸센 시간, 예약 번호, 주의사항 등 자유롭게 메모하세요…"></textarea>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ===================== DAY DATA ===================== */
+const days = [
+  {
+    "date": "12/28 (일)",
+    "dayLabel": "Day 0 · 출발",
+    "title": "인천 → 삿포로 도착",
+    "icon": "✈️",
+    "iconBg": "#fde8e3",
+    "labelColor": "#d95f3b",
+    "desc": "인천(ICN) → 신치토세(CTS) 직항 약 3시간. 쾌속열차로 삿포로 도심 37분. 스스키노 라멘 요코초로 첫 저녁.",
+    "tags": [
+      {
+        "t": "직항 3h",
+        "c": "tg"
+      },
+      {
+        "t": "🍜 라멘 요코초",
+        "c": "tf"
+      }
+    ],
+    "markerIdx": 0,
+    "timeline": [
+      {
+        "time": "09:00",
+        "act": "인천공항 출발",
+        "note": "ICN → CTS 직항편\n탑승 수속은 최소 2시간 전"
+      },
+      {
+        "time": "12:30",
+        "act": "신치토세 공항 도착",
+        "note": ""
+      },
+      {
+        "time": "13:10",
+        "act": "쾌속 에어포트 탑승",
+        "note": "삿포로역까지 37분, 1,150엔\n지정석(U-seat) 추천 +840엔"
+      },
+      {
+        "time": "14:00",
+        "act": "삿포로역 도착 · 체크인",
+        "note": ""
+      },
+      {
+        "time": "19:00",
+        "act": "스스키노 라멘 요코초",
+        "note": "스스키노역 도보 5분\n17개 가게 중 아무 데나 줄 서도 OK"
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🍜",
+        "name": "아지사이 (味彩)",
+        "type": "소금 라멘",
+        "note": "삿포로 소금라멘 원조. 담백하고 깔끔한 국물.",
+        "saved": false
+      },
+      {
+        "emoji": "🍜",
+        "name": "스미레 (すみれ)",
+        "type": "미소 라멘",
+        "note": "삿포로 대표 미소 라멘. 진하고 깊은 맛. 늦은 저녁도 OK.",
+        "saved": false
+      },
+      {
+        "emoji": "🐑",
+        "name": "다루마 본점 (だるま本店)",
+        "type": "징기스칸",
+        "note": "스스키노 징기스칸 명점. 연기 가득한 뜨거운 분위기.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "12/29 (월)",
+    "dayLabel": "Day 1 · 삿포로",
+    "title": "시장 + 설경 + 야간 일루미네이션",
+    "icon": "🏙️",
+    "iconBg": "#eaf5eb",
+    "labelColor": "#2e7d32",
+    "desc": "니조 시장 아침 → 홋카이도 구 본청사 설경 → 오도리 공원 화이트 일루미네이션.",
+    "tags": [
+      {
+        "t": "🦀 니조 시장",
+        "c": "tm"
+      },
+      {
+        "t": "✨ 화이트 일루미네이션",
+        "c": "tf"
+      },
+      {
+        "t": "도시 관광",
+        "c": "ts"
+      }
+    ],
+    "markerIdx": 1,
+    "timeline": [
+      {
+        "time": "07:30",
+        "act": "니조 시장 (二条市場)",
+        "note": "삿포로역 도보 10분. 새벽부터 오픈.\n게 덮밥, 성게, 연어알 — 그 자리에서 먹기."
+      },
+      {
+        "time": "09:30",
+        "act": "홋카이도 구 본청사 (붉은 벽돌)",
+        "note": "무료 입장. 설경 배경 사진 명소."
+      },
+      {
+        "time": "11:00",
+        "act": "삿포로 시계탑",
+        "note": "도보권. 사진 촬영 후 빠르게 이동."
+      },
+      {
+        "time": "12:30",
+        "act": "점심",
+        "note": ""
+      },
+      {
+        "time": "14:00",
+        "act": "오도리 공원 산책",
+        "note": "화이트 일루미네이션 설치물 낮에 미리 확인."
+      },
+      {
+        "time": "16:00",
+        "act": "타누키코지 상점가",
+        "note": "7블록 지붕 아케이드. 기념품·약국·카페."
+      },
+      {
+        "time": "18:00",
+        "act": "오도리 공원 야간 일루미네이션",
+        "note": "1/1까지 운영. 입장 무료.\n황금빛 나무 터널이 가장 예뻐요."
+      },
+      {
+        "time": "20:00",
+        "act": "저녁 식사",
+        "note": ""
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🦀",
+        "name": "카니혼케 삿포로점 (かに本家)",
+        "type": "게 요리",
+        "note": "삿포로 대표 게 요리 전문점. 런치 코스 추천.",
+        "saved": false
+      },
+      {
+        "emoji": "🍺",
+        "name": "삿포로 비어 레스토랑",
+        "type": "징기스칸·맥주",
+        "note": "삿포로 팩토리 내. 현지 생맥주 + 징기스칸.",
+        "saved": false
+      },
+      {
+        "emoji": "🍣",
+        "name": "니조 시장 내 식당들",
+        "type": "해산물 덮밥",
+        "note": "아침에 시장 들러서 해산물 덮밥 또는 게 미소국.",
+        "saved": false
+      },
+      {
+        "emoji": "🍮",
+        "name": "르타오 삿포로점 (LeTAO)",
+        "type": "치즈케이크",
+        "note": "홋카이도 유명 치즈케이크. 카페도 운영.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "12/30 (화)",
+    "dayLabel": "Day 2 · 오타루",
+    "title": "운하 마을 + 삼각 시장 + 야간 크루즈",
+    "icon": "⛵",
+    "iconBg": "#e3f2fd",
+    "labelColor": "#0277bd",
+    "desc": "JR 쾌속 30분으로 당일치기. 삼각 시장 → 오르골당 → 운하 산책 → 야간 크루즈.",
+    "tags": [
+      {
+        "t": "🐟 삼각 시장",
+        "c": "tm"
+      },
+      {
+        "t": "🚢 야간 크루즈",
+        "c": "tf"
+      },
+      {
+        "t": "운하 설경",
+        "c": "ts"
+      }
+    ],
+    "markerIdx": 2,
+    "timeline": [
+      {
+        "time": "08:30",
+        "act": "삿포로역 출발 JR 쾌속",
+        "note": "삿포로→오타루 약 30분, 750엔\n매시간 2편 이상 운행"
+      },
+      {
+        "time": "09:00",
+        "act": "오타루 삼각 시장 (三角市場)",
+        "note": "오타루역 바로 옆 계단 내려가면 바로.\n해산물 덮밥, 게 미소국."
+      },
+      {
+        "time": "10:30",
+        "act": "오타루 오르골당 (オルゴール堂)",
+        "note": "메르헨 교차로 주변. 세계 최대 오르골 전시."
+      },
+      {
+        "time": "11:30",
+        "act": "키타이치 글라스 (北一硝子)",
+        "note": "홋카이도 유리공예 원조. 가스등 카페도 있음."
+      },
+      {
+        "time": "13:00",
+        "act": "오타루 초밥 거리 런치",
+        "note": ""
+      },
+      {
+        "time": "15:00",
+        "act": "오타루 운하 산책",
+        "note": "가스등에 불 켜지는 해질 무렵이 최고."
+      },
+      {
+        "time": "17:00",
+        "act": "야간 운하 크루즈",
+        "note": "약 1시간. 사전 예약 필수!\n오타루운하크루즈 공식 사이트 예약."
+      },
+      {
+        "time": "19:00",
+        "act": "오타루 → 삿포로 귀환",
+        "note": "JR 쾌속 30분."
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🍣",
+        "name": "이즈미 스시 (いずみ寿司)",
+        "type": "회전 초밥",
+        "note": "오타루 운하 근처. 홋카이도 제철 재료 회전초밥.",
+        "saved": false
+      },
+      {
+        "emoji": "🐟",
+        "name": "삼각 시장 해산물 덮밥",
+        "type": "해산물 덮밥",
+        "note": "오타루역 바로 옆. 아침부터 영업. 성게·연어알·게.",
+        "saved": false
+      },
+      {
+        "emoji": "🧀",
+        "name": "르타오 본점 (LeTAO 본점)",
+        "type": "치즈케이크",
+        "note": "오타루 본점은 2층 카페에서 드우브르 fromage 추천.",
+        "saved": false
+      },
+      {
+        "emoji": "☕",
+        "name": "키타이치 홀 카페",
+        "type": "가스등 카페",
+        "note": "유리공예 매장 내 가스등 130개 카페. 분위기 압도적.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "12/31 (수) · 오미소카",
+    "dayLabel": "Day 3 · 이동 + 새해맞이",
+    "title": "노보리베쓰 — 타키노야 체크인",
+    "icon": "🎊",
+    "iconBg": "#fff3cd",
+    "labelColor": "#d97706",
+    "star": true,
+    "desc": "JR 특급으로 1시간 20분. 지고쿠다니 → 타키노야 체크인 → 오미소카 가이세키 → 노천탕 새해.",
+    "tags": [
+      {
+        "t": "🎆 새해 카운트다운",
+        "c": "tx"
+      },
+      {
+        "t": "노천탕",
+        "c": "to"
+      },
+      {
+        "t": "가이세키",
+        "c": "tr"
+      }
+    ],
+    "ryokan": "♨️ 타키노야 (滝乃家) — 숲 속 프라이빗 노천탕 · 9종 천질 온천 · 가이세키 2회 포함\n※ 연말 성수기 — 가능한 한 빨리 예약 필수",
+    "markerIdx": 3,
+    "timeline": [
+      {
+        "time": "09:00",
+        "act": "삿포로 출발",
+        "note": ""
+      },
+      {
+        "time": "10:00",
+        "act": "JR 특급 스즈란 탑승",
+        "note": "삿포로→노보리베쓰 약 1시간 20분\n자유석 or 지정석 (2,590엔~)"
+      },
+      {
+        "time": "11:20",
+        "act": "노보리베쓰역 도착",
+        "note": "역에서 버스 or 료칸 셔틀 약 15분"
+      },
+      {
+        "time": "12:00",
+        "act": "점심 (도착 후)",
+        "note": ""
+      },
+      {
+        "time": "14:00",
+        "act": "지고쿠다니 (地獄谷) 산책",
+        "note": "료칸 체크인 전에 먼저 산책.\n유황 연기 + 설원 = 몽환적 풍경. 도보 30분."
+      },
+      {
+        "time": "15:00",
+        "act": "타키노야 체크인",
+        "note": "체크인 후 바로 객실 노천탕 이용 가능."
+      },
+      {
+        "time": "18:00",
+        "act": "오미소카 특별 가이세키 디너",
+        "note": "연말 특선 메뉴. 홋카이도 제철 해산물 코스."
+      },
+      {
+        "time": "23:30",
+        "act": "제야의 종 (除夜の鐘)",
+        "note": "108번의 종소리. 인근 절에서 참배 or 료칸 TV로."
+      },
+      {
+        "time": "00:00",
+        "act": "🎊 눈 속 노천탕에서 새해맞이",
+        "note": "사케 한 잔과 함께. 이 여행의 하이라이트."
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🍱",
+        "name": "타키노야 가이세키 (연말 특선)",
+        "type": "포함 요리",
+        "note": "료칸 가이세키 포함. 홋카이도 제철 해산물·게·송이버섯.",
+        "saved": false
+      },
+      {
+        "emoji": "🦀",
+        "name": "노보리베쓰 온천가 식당",
+        "type": "게 요리",
+        "note": "온천가 입구 쪽 게 요리 전문점. 체크인 전 점심으로.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "1/1 (목) · 새해 첫날",
+    "dayLabel": "Day 4 · 타키노야",
+    "title": "완전 휴식 — 9종 온천 + 하츠모데",
+    "icon": "♨️",
+    "iconBg": "#fff3cd",
+    "labelColor": "#d97706",
+    "star": true,
+    "desc": "신년 조식 → 하츠모데 → 9종 온천 탐방 → 신년 가이세키 디너.",
+    "tags": [
+      {
+        "t": "🎍 하츠모데",
+        "c": "tx"
+      },
+      {
+        "t": "9종 온천",
+        "c": "to"
+      },
+      {
+        "t": "신년 가이세키",
+        "c": "tr"
+      }
+    ],
+    "markerIdx": 3,
+    "timeline": [
+      {
+        "time": "07:00",
+        "act": "아침 온천욕",
+        "note": "아무도 없는 새해 아침 노천탕. 이 여행 전체 최고 순간."
+      },
+      {
+        "time": "08:30",
+        "act": "신년 특선 조식 가이세키",
+        "note": ""
+      },
+      {
+        "time": "10:00",
+        "act": "하츠모데 (初詣)",
+        "note": "인근 신사에서 새해 첫 참배.\n료칸 프런트에 위치 문의."
+      },
+      {
+        "time": "12:30",
+        "act": "점심 (료칸 내)",
+        "note": ""
+      },
+      {
+        "time": "14:00",
+        "act": "9종 천질 온천 탐방",
+        "note": "유황천→소금천→철광천 순서로 체험.\n각 욕탕 15~20분씩."
+      },
+      {
+        "time": "17:00",
+        "act": "객실 휴식·독서·낮잠",
+        "note": ""
+      },
+      {
+        "time": "18:30",
+        "act": "신년 특별 가이세키 디너",
+        "note": "1/1 특선 메뉴. 오세치 요소 포함."
+      },
+      {
+        "time": "21:00",
+        "act": "마지막 노천탕",
+        "note": ""
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🍱",
+        "name": "타키노야 가이세키 (신년 특선)",
+        "type": "포함 요리",
+        "note": "1월 1일 신년 특선 가이세키. 오세치 요소 포함. 별도 예약 불필요.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "1/2 (금)",
+    "dayLabel": "Day 5 · 하코다테",
+    "title": "항구 설경 + 야경 + 짐 나리타 발송",
+    "icon": "🏯",
+    "iconBg": "#e8f4f8",
+    "labelColor": "#0277bd",
+    "desc": "노보리베쓰 → 하코다테 JR 2.5h. 짐 타쿠하이빈 발송 → 모토마치 → 가네모리 → 하코다테산 야경.",
+    "tags": [
+      {
+        "t": "🧳 짐 나리타 발송",
+        "c": "tg"
+      },
+      {
+        "t": "모토마치 설경",
+        "c": "ts"
+      },
+      {
+        "t": "🌃 하코다테 야경",
+        "c": "tf"
+      }
+    ],
+    "markerIdx": 4,
+    "timeline": [
+      {
+        "time": "09:00",
+        "act": "타키노야 체크아웃",
+        "note": "큰 짐은 프런트에서 타쿠하이빈 신청.\n나리타 공항 근처 호텔로 발송 (1~2일 소요)."
+      },
+      {
+        "time": "10:30",
+        "act": "노보리베쓰역 출발",
+        "note": "특급 열차 탑승. 오샤만베역 환승 후 하코다테 방향."
+      },
+      {
+        "time": "13:00",
+        "act": "하코다테 도착 · 체크인",
+        "note": ""
+      },
+      {
+        "time": "14:00",
+        "act": "모토마치 언덕 산책",
+        "note": "메이지 시대 서양식 건물들. 하코다테항 전망.\n구 영국 영사관·러시아 정교회 등."
+      },
+      {
+        "time": "15:30",
+        "act": "가네모리 붉은 벽돌 창고",
+        "note": "항구 옆 역사 지구. 쇼핑·카페 다수."
+      },
+      {
+        "time": "17:00",
+        "act": "하코다테산 야경",
+        "note": "로프웨이 탑승 (왕복 1,800엔).\n정상에서 하트형 항구 야경 — 일본 3대 야경."
+      },
+      {
+        "time": "19:30",
+        "act": "저녁 식사",
+        "note": ""
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🦑",
+        "name": "이카마사 (烏賊正)",
+        "type": "이카소멘 (오징어 소멘)",
+        "note": "하코다테 명물. 살아있는 오징어로 만든 소멘. 충격적으로 신선함.",
+        "saved": false
+      },
+      {
+        "emoji": "🍣",
+        "name": "하코다테 맥주관 (函館ビアホール)",
+        "type": "해산물·맥주",
+        "note": "가네모리 창고 옆. 하코다테산 보면서 맥주 + 해산물.",
+        "saved": false
+      },
+      {
+        "emoji": "🍜",
+        "name": "아지사이 하코다테 본점 (味彩)",
+        "type": "소금 라멘",
+        "note": "하코다테 소금 라멘 원조. 삿포로의 아지사이와는 다른 집.",
+        "saved": false
+      },
+      {
+        "emoji": "🌅",
+        "name": "하코다테 아침 시장 내 식당",
+        "type": "해산물 덮밥",
+        "note": "내일(1/3) 아침 방문 예정. 새벽 5시부터 영업.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "1/3 (토)",
+    "dayLabel": "Day 6 · 하코다테 → 나리타",
+    "title": "아침 시장 → 신칸센 → 나리타 도착",
+    "icon": "🐟",
+    "iconBg": "#f3e5f5",
+    "labelColor": "#6a1b9a",
+    "desc": "하코다테 아침 시장 새벽 식사 → 홋카이도 신칸센으로 도쿄 약 4시간 → 나리타 이동.",
+    "tags": [
+      {
+        "t": "🌅 하코다테 아침 시장",
+        "c": "tm"
+      },
+      {
+        "t": "신칸센 4h",
+        "c": "tg"
+      }
+    ],
+    "markerIdx": 4,
+    "timeline": [
+      {
+        "time": "06:00",
+        "act": "하코다테 아침 시장 (朝市)",
+        "note": "새벽 5시부터 영업. 오전에 문 닫는 곳도 있으니 일찍.\n성게 덮밥, 오징어 덮밥, 게 미소국."
+      },
+      {
+        "time": "08:00",
+        "act": "호텔 체크아웃",
+        "note": ""
+      },
+      {
+        "time": "09:30",
+        "act": "신하코다테호쿠토역 이동",
+        "note": "하코다테역→신하코다테호쿠토역 재래선 약 15분"
+      },
+      {
+        "time": "10:00",
+        "act": "홋카이도 신칸센 탑승",
+        "note": "신하코다테호쿠토→도쿄 약 4시간\n하야부사 / 하야테 열차"
+      },
+      {
+        "time": "14:00",
+        "act": "도쿄 도착",
+        "note": "우에노 or 도쿄역 도착."
+      },
+      {
+        "time": "15:30",
+        "act": "나리타 이동",
+        "note": "나리타 익스프레스 or 케이세이 스카이라이너\n스카이라이너: 36분, 2,570엔 (추천)"
+      },
+      {
+        "time": "16:30",
+        "act": "나리타 호텔 체크인",
+        "note": "미리 발송한 짐 도착 확인."
+      },
+      {
+        "time": "19:00",
+        "act": "저녁 식사",
+        "note": "나리타 산도 거리 또는 호텔 근처"
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🌅",
+        "name": "하코다테 아침 시장 해산물 덮밥",
+        "type": "해산물 덮밥",
+        "note": "새벽 5시부터. 성게 덮밥(우니동)·오징어 덮밥·게 미소국.",
+        "saved": false
+      },
+      {
+        "emoji": "🐍",
+        "name": "나리타 산도 거리 장어집",
+        "type": "장어 요리 (저녁)",
+        "note": "내일 점심 예정이지만 오늘 저녁도 가능. 카와토요 등.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "1/4 (일)",
+    "dayLabel": "Day 7 · 나리타",
+    "title": "나리타산 절 + 산도 거리 + 장어 디너",
+    "icon": "⛩️",
+    "iconBg": "#eaf5eb",
+    "labelColor": "#2e7d32",
+    "desc": "1000년 역사 나리타산 신쇼지 → 산도 거리 장어 요리 → 마지막 밤.",
+    "tags": [
+      {
+        "t": "나리타산 절",
+        "c": "ts"
+      },
+      {
+        "t": "🐍 장어 요리 명물",
+        "c": "tf"
+      },
+      {
+        "t": "공항 도보권",
+        "c": "tg"
+      }
+    ],
+    "markerIdx": 5,
+    "timeline": [
+      {
+        "time": "09:00",
+        "act": "나리타산 신쇼지 (成田山新勝寺)",
+        "note": "1000년 역사 사찰. 신년 기간 하츠모데 인파.\n부지가 넓으니 1.5~2시간 여유있게."
+      },
+      {
+        "time": "11:00",
+        "act": "산도 거리 (参道) 산책",
+        "note": "절로 이어지는 약 800m 옛 상점가.\n전통 기념품·화과자·절임 채소 쇼핑."
+      },
+      {
+        "time": "12:30",
+        "act": "장어 요리 런치",
+        "note": ""
+      },
+      {
+        "time": "14:30",
+        "act": "자유 시간·카페·휴식",
+        "note": "내일 출발 전 마지막 여유."
+      },
+      {
+        "time": "19:00",
+        "act": "호텔 근처 마지막 저녁",
+        "note": ""
+      },
+      {
+        "time": "21:00",
+        "act": "짐 정리 · 출발 준비",
+        "note": "수하물 확인, 여권·탑승권 체크."
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🐍",
+        "name": "카와토요 (川豊)",
+        "type": "장어 요리",
+        "note": "나리타 산도 거리 대표 명점. 100년 넘은 노포. 우나주(장어 덮밥) 3,000엔~. 줄 길어요.",
+        "saved": false
+      },
+      {
+        "emoji": "🐍",
+        "name": "나카가와 (中川)",
+        "type": "장어 요리",
+        "note": "카와토요 바로 옆 경쟁 명점. 줄이 조금 짧음. 맛은 비슷하게 훌륭.",
+        "saved": false
+      },
+      {
+        "emoji": "🍡",
+        "name": "나리타 화과자 가게들",
+        "type": "전통 화과자",
+        "note": "산도 거리에 100년 넘은 화과자·전병 가게 여럿. 기념품으로.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  },
+  {
+    "date": "1/5 (월) · 귀국",
+    "dayLabel": "Day 8 · 귀국",
+    "title": "나리타 → 토론토 직항",
+    "icon": "🛫",
+    "iconBg": "#fde8e3",
+    "labelColor": "#d95f3b",
+    "desc": "나리타(NRT) → 토론토(YYZ) 에어캐나다 직항 약 13시간. 한국 경유 없이 직접.",
+    "tags": [
+      {
+        "t": "에어캐나다 NRT→YYZ",
+        "c": "tm"
+      },
+      {
+        "t": "1/6 마감 전 ✅",
+        "c": "tg"
+      }
+    ],
+    "markerIdx": 5,
+    "timeline": [
+      {
+        "time": "06:00",
+        "act": "호텔 체크아웃",
+        "note": "나리타 공항까지 도보 or 셔틀 15~20분."
+      },
+      {
+        "time": "07:00",
+        "act": "나리타 공항 도착",
+        "note": "국제선은 최소 3시간 전 도착 권장."
+      },
+      {
+        "time": "08:00",
+        "act": "체크인 · 수하물 위탁",
+        "note": "에어캐나다 카운터. 타쿠하이빈으로 먼저 온 짐 포함 확인."
+      },
+      {
+        "time": "09:00",
+        "act": "면세점 쇼핑",
+        "note": "출국 후 면세 구역. 마지막 쇼핑."
+      },
+      {
+        "time": "11:00",
+        "act": "나리타 → 토론토 출발",
+        "note": "에어캐나다 AC3 (스케줄 확인 필요)\n비행 약 13시간."
+      },
+      {
+        "time": "09:00",
+        "act": "토론토 피어슨 공항 도착 (현지 시각)",
+        "note": "날짜 변경선 역방향 통과. 같은 날 도착.\n1월 6일 마감 1일 전 여유 ✅"
+      }
+    ],
+    "restos": [
+      {
+        "emoji": "🍱",
+        "name": "나리타 공항 면세 식당",
+        "type": "공항 식사",
+        "note": "출국 전 마지막 일본 식사. 라멘·스시·우동.",
+        "saved": false
+      }
+    ],
+    "transport": ""
+  }
+];
+
+/* ===================== STATE ===================== */
+// In-memory state for user edits (per-session)
+const state = {
+  currentDay: null,
+  transport: days.map(d => d.transport || ''),
+  saved: days.map(d => d.restos.map(r => r.saved)),
+};
+
+/* ===================== RENDER CARD LIST ===================== */
+function renderCardList() {
+  const dividers = [
+    {before:0, text:'12월 28일 (일) — 출발'},
+    {before:1, text:'12월 29일 (월)'},
+    {before:2, text:'12월 30일 (화)'},
+    {before:3, text:'12월 31일 (수) — 오미소카'},
+    {before:4, text:'1월 1일 (목) — 새해 첫날'},
+    {before:5, text:'1월 2일 (금)'},
+    {before:6, text:'1월 3일 (토)'},
+    {before:7, text:'1월 4일 (일)'},
+    {before:8, text:'1월 5일 (월) — 귀국'},
+  ];
+  const list = document.getElementById('card-list');
+  let html = '';
+  days.forEach((d, i) => {
+    html += `<div class="datediv">${dividers[i].text}</div>`;
+    html += `<div class="card${d.star?' star':''}" onclick="openDetail(${i},event)">
+      <div class="ct">
+        <div class="ic" style="background:${d.iconBg};">${d.icon}</div>
+        <div>
+          <div class="lbl" style="color:${d.labelColor};">${d.dayLabel}</div>
+          <div class="ttl">${d.title}</div>
+        </div>
+      </div>
+      <div class="desc">${d.desc}</div>
+      <div class="tags">${d.tags.map(t=>`<span class="tag ${t.c}">${t.t}</span>`).join('')}</div>
+      ${d.ryokan ? `<div class="ryokan-note"><strong>♨️ 타키노야 (滝乃家)</strong>${d.ryokan.split('\n')[1]||''}</div>` : ''}
+    </div>`;
+  });
+  list.innerHTML = html;
+}
+
+/* ===================== OPEN / CLOSE DETAIL ===================== */
+function openDetail(idx, e) {
+  if (state.currentDay !== null) saveCurrentState();
+  state.currentDay = idx;
+
+  // Highlight card
+  document.querySelectorAll('.card').forEach((c,i) => c.classList.toggle('active', i===idx*2||i===idx*2+1||false));
+  // simpler: mark by data
+  document.querySelectorAll('#card-list .card').forEach((c,i)=>c.classList.toggle('active',i===idx));
+
+  // Map focus
+  const pt = mapPts[days[idx].markerIdx];
+  map.flyTo(pt.ll, days[idx].markerIdx===0||days[idx].markerIdx===5?7:10, {duration:.9});
+  setTimeout(()=>mks[days[idx].markerIdx].openPopup(), 800);
+
+  // Populate detail
+  document.getElementById('dv-day-label').textContent = days[idx].date;
+  document.getElementById('dv-title').textContent = days[idx].title;
+  renderTimeline(idx);
+  renderRestos(idx);
+  document.getElementById('dv-transport').value = state.transport[idx];
+
+  document.getElementById('sidebar').classList.add('open');
+}
+
+function closeDetail() {
+  if (state.currentDay !== null) saveCurrentState();
+  state.currentDay = null;
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function saveCurrentState() {
+  const idx = state.currentDay;
+  if (idx === null) return;
+  state.transport[idx] = document.getElementById('dv-transport').value;
+  // timeline notes saved inline via oninput
+}
+
+/* ===================== TIMELINE ===================== */
+function renderTimeline(idx) {
+  const slots = days[idx].timeline;
+  const el = document.getElementById('dv-timeline');
+  el.innerHTML = slots.map((s,si) => slotHTML(idx, si, s)).join('');
+  autoResize();
+}
+
+function slotHTML(di, si, s) {
+  return `<div class="tl-slot" id="slot-${di}-${si}">
+    <div class="tl-left">
+      <input class="tl-time-badge" value="${s.time}" oninput="days[${di}].timeline[${si}].time=this.value" maxlength="5" placeholder="00:00">
+      <div class="tl-line"></div>
+    </div>
+    <div class="tl-right">
+      <div style="display:flex;align-items:flex-start;gap:4px;">
+        <input class="tl-activity" value="${s.act}" placeholder="활동 입력…" oninput="days[${di}].timeline[${si}].act=this.value">
+        <button class="tl-del" onclick="delSlot(${di},${si})" title="삭제">×</button>
+      </div>
+      <textarea class="tl-note" placeholder="메모 (버스 번호, 예약 정보 등…)" oninput="days[${di}].timeline[${si}].note=this.value;autoResize(this)">${s.note}</textarea>
+    </div>
+  </div>`;
+}
+
+function addSlot() {
+  const idx = state.currentDay;
+  if (idx===null) return;
+  days[idx].timeline.push({time:'', act:'', note:''});
+  renderTimeline(idx);
+  // scroll to bottom
+  const s = document.querySelector('.dv-scroll');
+  setTimeout(()=>s.scrollTop=s.scrollHeight, 50);
+}
+
+function delSlot(di, si) {
+  days[di].timeline.splice(si, 1);
+  renderTimeline(di);
+}
+
+function autoResize(ta) {
+  if (ta) { ta.style.height='0'; ta.style.height=ta.scrollHeight+'px'; return; }
+  document.querySelectorAll('.tl-note').forEach(t=>{t.style.height='0';t.style.height=t.scrollHeight+'px';});
+}
+
+/* ===================== RESTAURANTS ===================== */
+function renderRestos(idx) {
+  const el = document.getElementById('dv-restos');
+  el.innerHTML = days[idx].restos.map((r,ri) => `
+    <div class="resto-card">
+      <div class="resto-emoji">${r.emoji}</div>
+      <div class="resto-info">
+        <div class="resto-name">${r.name}</div>
+        <div class="resto-type">${r.type}</div>
+        <div class="resto-note">${r.note}</div>
+      </div>
+      <button class="resto-save${state.saved[idx][ri]?' saved':''}" onclick="toggleSave(${idx},${ri})" title="저장">
+        ${state.saved[idx][ri]?'♥':'♡'}
+      </button>
+    </div>
+  `).join('');
+}
+
+function toggleSave(di, ri) {
+  state.saved[di][ri] = !state.saved[di][ri];
+  renderRestos(di);
+}
+
+/* ===================== MAP ===================== */
+const mapPts = [
+  {ll:[37.4602,126.4407], e:'✈', bg:'#d95f3b', day:'12/28 출발', title:'인천국제공항 (ICN)', body:'신치토세 직항 약 3시간\n쾌속열차로 삿포로 도심 37분'},
+  {ll:[43.0618,141.3545], e:'1', bg:'#3a9e5f', day:'12/29 삿포로', title:'삿포로 (札幌)', body:'🦀 니조 시장 · 화이트 일루미네이션\n타누키코지 야간 상점가'},
+  {ll:[43.1907,140.9947], e:'2', bg:'#0277bd', day:'12/30 오타루', title:'오타루 (小樽)', body:'🐟 삼각 시장 · 운하 산책\n🚢 야간 운하 크루즈'},
+  {ll:[42.4669,141.1038], e:'♨', bg:'#d97706', day:'12/31–1/1 료칸', title:'노보리베쓰 타키노야 (滝乃家)', body:'🎆 오미소카 노천탕 새해맞이\n9종 천질 온천 · 가이세키 2회\n🎍 1/1 하츠모데'},
+  {ll:[41.7687,140.7288], e:'4', bg:'#6a1b9a', day:'1/2–1/3 하코다테', title:'하코다테 (函館)', body:'🌃 하코다테산 일본 3대 야경\n모토마치 설경 · 아침 시장\n🧳 짐 타쿠하이빈 → 나리타 발송'},
+  {ll:[35.7769,140.3870], e:'5', bg:'#3a9e5f', day:'1/4 나리타', title:'나리타 (成田)', body:'⛩️ 나리타산 신쇼지 절\n🐍 산도 장어 요리 명점\n→ 1/5 나리타 NRT → 토론토 YYZ 직항'},
+];
+
+const paths = [
+  [0,1,'f'],[1,2,'d'],[2,1,'d'],[1,3,'l'],[3,4,'l'],[4,5,'l']
+];
+
+const map = L.map('map',{center:[40.5,136],zoom:5,zoomControl:true,attributionControl:false});
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18}).addTo(map);
+
+function arc(a,b,lift=2.2){
+  const r=[];
+  const ml=(a[0]+b[0])/2+lift,mn=(a[1]+b[1])/2;
+  for(let t=0;t<=1;t+=0.03)
+    r.push([(1-t)**2*a[0]+2*(1-t)*t*ml+t**2*b[0],(1-t)**2*a[1]+2*(1-t)*t*mn+t**2*b[1]]);
+  return r;
+}
+
+paths.forEach(([fi,ti,type])=>{
+  const f=mapPts[fi].ll,t=mapPts[ti].ll;
+  if(type==='f') L.polyline(arc(f,t),{color:'#d95f3b',weight:2,dashArray:'6 5',opacity:.8}).addTo(map);
+  else if(type==='d') L.polyline([f,t],{color:'#aac8e8',weight:2,dashArray:'4 4',opacity:.75}).addTo(map);
+  else L.polyline([f,t],{color:'#4a8fd4',weight:3,opacity:.85}).addTo(map);
+});
+
+const mks=[];
+mapPts.forEach((p,i)=>{
+  const icon=L.divIcon({className:'',html:`<div class="mp" style="background:${p.bg};">${p.e}</div>`,iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-20]});
+  const mk=L.marker(p.ll,{icon}).addTo(map);
+  mk.bindPopup(`<div class="pi"><div class="pd" style="color:${p.bg};">${p.day}</div><div class="pt">${p.title}</div><div class="pb">${p.body.replace(/\n/g,'<br>')}</div></div>`,{maxWidth:255,closeButton:true});
+  mks.push(mk);
+});
+
+/* ===================== SHARE ===================== */
+function toggleShareMenu(e) {
+  e.stopPropagation();
+  const menu = document.getElementById('share-menu');
+  const isOpen = menu.classList.contains('show');
+  menu.classList.toggle('show');
+  if (!isOpen) {
+    setTimeout(() => document.addEventListener('click', outsideCloseShare, {once:true}), 30);
+  }
+}
+function outsideCloseShare(e) {
+  const menu = document.getElementById('share-menu');
+  const btn  = document.getElementById('share-btn');
+  if (!menu.contains(e.target) && !btn.contains(e.target)) {
+    menu.classList.remove('show');
+  }
+}
+
+function copyItinerary() {
+  if (state.currentDay !== null) saveCurrentState();
+  let txt = '✈️ 삿포로 · 홋카이도 겨울 여행\n12/28 출발 ~ 1/5 귀국 · 9일간\n\n';
+  days.forEach((d, i) => {
+    txt += '━━━━━━━━━━━━━━━━━━\n';
+    txt += `${d.date}  ${d.dayLabel}\n📍 ${d.title}\n`;
+    if (d.timeline && d.timeline.length) {
+      txt += '\n';
+      d.timeline.forEach(s => {
+        if (s.time || s.act) {
+          txt += `  ${s.time ? s.time + '  ' : ''}${s.act}`;
+          if (s.note) txt += '\n    └ ' + s.note.replace(/\n/g, ' · ');
+          txt += '\n';
+        }
+      });
+    }
+    const savedR = d.restos.filter((r, ri) => state.saved[i][ri]);
+    if (savedR.length) {
+      txt += '\n  🍽 저장 맛집\n';
+      savedR.forEach(r => txt += `  ${r.emoji} ${r.name} · ${r.type}\n`);
+    }
+    const tp = state.transport[i];
+    if (tp && tp.trim()) {
+      txt += '\n  🚆 교통 메모\n  ' + tp.trim().replace(/\n/g, '\n  ') + '\n';
+    }
+    txt += '\n';
+  });
+  txt += '━━━━━━━━━━━━━━━━━━\n📅 삿포로 겨울 여행 플래너';
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('클립보드에 복사됐어요! 카카오톡에 붙여넣어 보세요 📋'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast('클립보드에 복사됐어요! 📋');
+  }
+  document.getElementById('share-menu').classList.remove('show');
+}
+
+function downloadHTML() {
+  if (state.currentDay !== null) saveCurrentState();
+  // Merge in-memory edits back into a snapshot
+  const snap = days.map((d, i) => ({
+    ...d,
+    transport: state.transport[i],
+    restos: d.restos.map((r, ri) => ({...r, saved: state.saved[i][ri]}))
+  }));
+
+  let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  // Replace the days declaration block with the current snapshot
+  const startTag = '/* ===================== DAY DATA ===================== */';
+  const endTag   = '/* ===================== STATE ===================== */';
+  const si = html.indexOf(startTag);
+  const ei = html.indexOf(endTag);
+  if (si !== -1 && ei !== -1) {
+    html = html.substring(0, si + startTag.length)
+      + '\nconst days = '
+      + JSON.stringify(snap, null, 2)
+      + ';\n\n'
+      + html.substring(ei);
+  }
+
+  const blob = new Blob([html], {type:'text/html;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'japan_winter_trip_2026.html';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast('파일 저장 완료! 파트너에게 파일로 보내보세요 💌');
+  document.getElementById('share-menu').classList.remove('show');
+}
+
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ===================== INIT ===================== */
+renderCardList();
+</script>
+
+
+</body></html>
